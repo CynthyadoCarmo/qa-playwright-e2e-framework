@@ -1,54 +1,62 @@
 import { Page } from '@playwright/test'
 
 export class LoginPage {
+  readonly page: Page
 
-    readonly page: Page
+  readonly usernameInput = 'input[name="username"]'
+  readonly passwordInput = 'input[name="password"]'
+  readonly loginButton = 'button[type="submit"]'
+  readonly mensagemErro = '.oxd-alert-content-text'
 
-    readonly usernameInput = 'input[name="username"]'
+  constructor(page: Page) {
+    this.page = page
+  }
 
-    readonly passwordInput = 'input[name="password"]'
+  async acessarSite(): Promise<void> {
+    await this.page.goto(
+      'https://opensource-demo.orangehrmlive.com/web/index.php/auth/login',
+      { waitUntil: 'domcontentloaded' }
+    )
 
-    readonly loginButton = 'button[type="submit"]'
+    // 🔥 espera a tela de login realmente estar pronta (robusto para WebKit/Firefox)
+    await this.page.waitForSelector(this.usernameInput, {
+      state: 'visible',
+      timeout: 15000
+    })
+  }
 
-    readonly mensagemErro = '.oxd-alert-content-text'
+  async preencherUsuario(usuario: string): Promise<void> {
+    await this.page.locator(this.usernameInput).fill(usuario)
+  }
 
-    constructor(page: Page) {
+  async preencherSenha(senha: string): Promise<void> {
+    await this.page.locator(this.passwordInput).fill(senha)
+  }
 
-        this.page = page
-    }
+  async clicarLogin(): Promise<void> {
+    // 🔥 click sem esperar navegação (evita timeout em Firefox/WebKit)
+    await this.page.locator(this.loginButton).click()
+  }
 
-    async acessarSite(): Promise<void> {
+  async realizarLogin(usuario: string, senha: string): Promise<void> {
+    await this.preencherUsuario(usuario)
+    await this.preencherSenha(senha)
 
-        await this.page.goto('https://opensource-demo.orangehrmlive.com/web/index.php/auth/login', {
-  waitUntil: 'networkidle',
-  timeout: 90000
-     })
-    }
+    await this.clicarLogin()
+  }
 
-    async preencherUsuario(usuario: string): Promise<void> {
+  // 🔥 helpers para validação no TESTE (não no Page Object)
+  async esperarLoginComSucesso(): Promise<void> {
+    await this.page.waitForSelector('.oxd-topbar-header-breadcrumb', {
+      state: 'visible',
+      timeout: 10000
+    })
+  }
 
-        await this.page.fill(this.usernameInput, usuario)
-    }
-
-    async preencherSenha(senha: string): Promise<void> {
-
-        await this.page.fill(this.passwordInput, senha)
-    }
-
-    async clicarLogin(): Promise<void> {
-
-        await this.page.click(this.loginButton)
-    }
-
-    async realizarLogin(
-        usuario: string,
-        senha: string
-    ): Promise<void> {
-
-        await this.preencherUsuario(usuario)
-
-        await this.preencherSenha(senha)
-
-        await this.clicarLogin()
-    }
+  async esperarErroLogin(): Promise<void> {
+    await this.page.waitForSelector(this.mensagemErro, {
+      state: 'visible',
+      timeout: 10000
+    })
+  }
 }
